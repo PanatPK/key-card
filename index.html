@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Key Card Check-in</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  :root{--bg:#F7F6F2;--surface:#FFFFFF;--border:#E2E0D8;--border-strong:#C8C5BB;--text:#1A1916;--text-muted:#7A786E;--text-xmuted:#B0AEA6;--amber:#D4860A;--amber-light:#FEF3DC;--amber-border:#F5D48A;--blue:#1B5FA8;--blue-light:#EBF2FC;--green:#1F7A4A;--green-light:#E8F5EE;--green-border:#A8DEC0;--red:#B03030;--red-light:#FCECEC;--red-border:#F0B8B8;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans Thai',sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+  .topbar{background:var(--text);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:52px;position:sticky;top:0;z-index:100}
+  .topbar-brand{font-size:13px;font-family:var(--mono);letter-spacing:0.08em;opacity:0.9}
+  .topbar-right{display:flex;align-items:center;gap:12px}
+  .counter-tag{font-size:12px;font-family:var(--mono);background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:4px;letter-spacing:0.06em}
+  .tab{padding:6px 16px;font-size:12px;background:transparent;color:rgba(255,255,255,0.55);border:none;border-radius:4px;cursor:pointer;transition:all 0.12s}
+  .tab:hover{color:rgba(255,255,255,0.85);background:rgba(255,255,255,0.08)}
+  .tab.active{color:#fff;background:rgba(255,255,255,0.14)}
+  .page{display:none}.page.active{display:block}
+  .container{max-width:640px;margin:0 auto;padding:28px 20px}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:0.1em;color:var(--text-xmuted);text-transform:uppercase;margin-bottom:6px}
+  .sec-title{font-size:20px;font-weight:600;margin-bottom:20px}
+  .counter-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:12px}
+  .c-pill{padding:6px 16px;border-radius:99px;border:1px solid var(--border-strong);background:var(--surface);font-size:13px;cursor:pointer;transition:all 0.12s;color:var(--text-muted)}
+  .c-pill:hover{border-color:var(--text);color:var(--text)}
+  .c-pill.active{background:var(--text);color:#fff;border-color:var(--text)}
+  .c-pill.locked{background:var(--text);color:#fff;border-color:var(--text);cursor:default;opacity:1}
+  .counter-locked-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:99px;padding:5px 14px;font-size:13px;color:#fff;font-family:var(--mono)}
+  .staff-select{padding:6px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);font-family:var(--sans);font-size:13px;color:var(--text)}
+  .search-wrap{position:relative;margin-bottom:12px}
+  .search-wrap input{width:100%;padding:13px 16px 13px 44px;border:1.5px solid var(--border-strong);border-radius:10px;background:var(--surface);font-family:var(--sans);font-size:15px;color:var(--text);outline:none;transition:border-color 0.12s}
+  .search-wrap input:focus{border-color:var(--text)}
+  .search-wrap input::placeholder{color:var(--text-xmuted)}
+  .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-xmuted);font-size:18px;pointer-events:none}
+  .results-box{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+  .result-item{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.1s}
+  .result-item:last-child{border-bottom:none}
+  .result-item:hover{background:var(--bg)}
+  .result-room{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .result-order{font-family:var(--mono);font-size:11px;background:var(--amber-light);color:var(--amber);padding:2px 7px;border-radius:4px;font-weight:500}
+  .result-names{font-size:13px;color:var(--text-muted);margin-top:2px}
+  .badge{font-size:11px;font-weight:500;padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .badge-pending{background:var(--blue-light);color:var(--blue)}
+  .badge-done{background:var(--green-light);color:var(--green)}
+  .badge-issue{background:var(--red-light);color:var(--red)}
+  .detail-wrap{animation:slideUp 0.15s ease}
+  @keyframes slideUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .doc-order-box{background:var(--amber-light);border:1.5px solid var(--amber-border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:20px;margin-bottom:16px}
+  .doc-num{font-family:var(--mono);font-size:52px;font-weight:500;color:var(--amber);line-height:1;min-width:64px;text-align:center}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:12px}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .info-label{font-size:11px;color:var(--text-xmuted);font-family:var(--mono);letter-spacing:0.06em;margin-bottom:3px}
+  .info-value{font-size:15px;font-weight:500}
+  .info-value.big{font-size:24px;color:var(--blue)}
+  .info-value.mono{font-family:var(--mono);color:var(--amber)}
+  .divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+  .receiver-label{font-size:11px;color:var(--text-xmuted);font-family:var(--mono);letter-spacing:0.06em;margin-bottom:8px}
+  .receiver-btns{display:flex;gap:8px;margin-bottom:16px}
+  .r-btn{flex:1;padding:11px 12px;border:1.5px solid var(--border-strong);border-radius:8px;background:var(--bg);font-family:var(--sans);font-size:14px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all 0.12s;text-align:center}
+  .r-btn:hover{border-color:var(--text);color:var(--text)}
+  .r-btn.selected{border-color:var(--blue);background:var(--blue-light);color:var(--blue)}
+  .sig-box{border:1.5px dashed var(--border-strong);border-radius:8px;padding:16px;text-align:center;cursor:pointer;color:var(--text-muted);font-size:14px;transition:all 0.12s;margin-bottom:16px;user-select:none}
+  .sig-box:hover{border-color:var(--text-muted)}
+  .sig-box.signed{border-style:solid;border-color:var(--green-border);background:var(--green-light);color:var(--green);font-weight:500}
+  .btn-row{display:flex;gap:8px;align-items:center}
+  .btn{padding:10px 18px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);font-family:var(--sans);font-size:14px;color:var(--text);cursor:pointer;transition:all 0.12s}
+  .btn:hover{background:var(--bg)}
+  .btn-primary{background:var(--text);color:#fff;border-color:var(--text)}
+  .btn-primary:hover{opacity:0.82}
+  .btn-primary:disabled{opacity:0.3;cursor:not-allowed}
+  .btn-danger{background:var(--red-light);color:var(--red);border-color:var(--red-border)}
+  .btn-sm{padding:7px 14px;font-size:12px}
+  .ml-auto{margin-left:auto}
+  .alert{padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:12px}
+  .alert-warn{background:var(--amber-light);color:#5A3A00;border:1px solid var(--amber-border)}
+  .alert-success{background:var(--green-light);color:#0D3D24;border:1px solid var(--green-border)}
+  .alert-danger{background:var(--red-light);color:#5A1010;border:1px solid var(--red-border)}
+  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center}
+  .stat-num{font-size:30px;font-weight:600;font-family:var(--mono);line-height:1}
+  .stat-lbl{font-size:11px;color:var(--text-muted);margin-top:5px}
+  .prog-bg{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:8px}
+  .prog-bar{height:100%;background:var(--green);border-radius:3px;transition:width 0.5s ease}
+  .room-scroll{max-height:320px;overflow-y:auto}
+  .room-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .room-row:last-child{border-bottom:none}
+  .room-order{min-width:30px;height:30px;background:var(--bg);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text-muted);font-family:var(--mono);margin-right:10px;flex-shrink:0}
+  .upload-area{border:2px dashed var(--border-strong);border-radius:10px;padding:32px;text-align:center;cursor:pointer;transition:background 0.12s;margin-bottom:12px}
+  .upload-area:hover{background:var(--surface)}
+  .filter-select{padding:6px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);font-family:var(--sans);font-size:12px;color:var(--text)}
+  .empty-state{text-align:center;padding:32px;color:var(--text-xmuted);font-size:14px}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;z-index:9999;opacity:0;transition:opacity 0.25s;white-space:nowrap;max-width:90vw;pointer-events:none}
+  @media(max-width:480px){.stats-grid{gap:6px}.stat-num{font-size:22px}.doc-num{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-brand">KEY CARD CHECK-IN</div>
+  <div class="topbar-right">
+    <div id="counter-tag"></div>
+    <div style="display:flex;gap:2px">
+      <button class="tab active" onclick="switchPage('counter',this)">Counter</button>
+      <button class="tab" onclick="switchPage('pm',this)">PM Dashboard</button>
+      <button class="tab" onclick="switchPage('admin',this)">Admin</button>
+    </div>
+  </div>
+</div>
+
+<!-- COUNTER -->
+<div class="page active" id="page-counter">
+  <div class="container">
+    <div class="counter-row" id="counter-row">
+      <!-- render by JS -->
+    </div>
+    <div id="counter-main">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="search-input" placeholder="พิมพ์ชื่อใครก็ได้ในห้อง..." oninput="searchGuest(this.value)" autocomplete="off">
+      </div>
+      <div id="search-results"></div>
+    </div>
+    <div id="guest-detail" style="display:none" class="detail-wrap">
+      <div id="status-alert"></div>
+      <div class="doc-order-box">
+        <div class="doc-num" id="doc-num">—</div>
+        <div>
+          <div style="font-size:11px;color:var(--amber);opacity:0.8;font-family:var(--mono);letter-spacing:0.06em;margin-bottom:4px">ลำดับในเอกสาร</div>
+          <div style="font-size:18px;font-weight:600;color:#5A3A00" id="doc-room">ห้อง —</div>
+          <div style="font-size:12px;color:var(--amber);margin-top:4px" id="doc-env">Env: —</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="info-grid">
+          <div><div class="info-label">ห้อง</div><div class="info-value big" id="d-room">—</div></div>
+          <div><div class="info-label">Envelope No.</div><div class="info-value mono" id="d-env">—</div></div>
+          <div><div class="info-label">ผู้เข้าพัก 1</div><div class="info-value" id="d-guest1">—</div></div>
+          <div><div class="info-label">ผู้เข้าพัก 2</div><div class="info-value" id="d-guest2">—</div></div>
+        </div>
+        <div class="divider"></div>
+        <div class="receiver-label">ใครมารับ Key Card?</div>
+        <div class="receiver-btns">
+          <div class="r-btn" id="rbtn-0" onclick="selectReceiver(0)">—</div>
+          <div class="r-btn" id="rbtn-1" onclick="selectReceiver(1)">—</div>
+        </div>
+        <div class="receiver-label">ยืนยันการเซ็นเอกสาร</div>
+        <div class="sig-box" id="sig-box" onclick="toggleSign()">แตะเพื่อยืนยันว่าแขกเซ็นแล้ว</div>
+        <div class="btn-row">
+          <button class="btn" onclick="backToSearch()">← ย้อนกลับ</button>
+          <button class="btn btn-danger ml-auto" onclick="escalatePM()">⚠ ส่ง PM</button>
+          <button class="btn btn-primary" id="confirm-btn" onclick="confirmCheckin()" disabled>✓ Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PM -->
+<div class="page" id="page-pm">
+  <div class="container">
+    <div class="eyebrow">PM Dashboard</div>
+    <div class="sec-title">ภาพรวมการเช็คอิน</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num" id="pm-total">0</div><div class="stat-lbl">ทั้งหมด (ห้อง)</div></div>
+      <div class="stat-card"><div class="stat-num" id="pm-done" style="color:var(--green)">0</div><div class="stat-lbl">รับแล้ว</div></div>
+      <div class="stat-card"><div class="stat-num" id="pm-pct" style="color:var(--blue)">0%</div><div class="stat-lbl">คืบหน้า</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted)"><span>Progress</span><span id="pm-prog-txt" style="font-family:var(--mono)">0 / 0</span></div>
+      <div class="prog-bg"><div class="prog-bar" id="pm-prog-bar" style="width:0%"></div></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">
+        <div style="text-align:center"><div style="font-family:var(--mono);font-size:18px;font-weight:600" id="pm-c1">0</div><div style="font-size:11px;color:var(--text-muted)">Counter 1</div></div>
+        <div style="text-align:center"><div style="font-family:var(--mono);font-size:18px;font-weight:600" id="pm-c2">0</div><div style="font-size:11px;color:var(--text-muted)">Counter 2</div></div>
+        <div style="text-align:center"><div style="font-family:var(--mono);font-size:18px;font-weight:600" id="pm-c3">0</div><div style="font-size:11px;color:var(--text-muted)">Counter 3</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="font-weight:600">รายชื่อห้องทั้งหมด</div>
+        <div style="display:flex;gap:8px">
+          <select class="filter-select" id="room-filter" onchange="filterRooms(this.value)">
+            <option value="all">ทั้งหมด</option>
+            <option value="pending">รอรับ</option>
+            <option value="done">รับแล้ว</option>
+            <option value="issue">มีปัญหา</option>
+          </select>
+          <button class="btn btn-sm" onclick="exportCSV()">↓ Export</button>
+        </div>
+      </div>
+      <div class="room-scroll" id="room-list"><div class="empty-state">ยังไม่มีข้อมูล</div></div>
+    </div>
+    <div class="card" id="issue-panel" style="display:none">
+      <div style="font-weight:600;color:var(--red);margin-bottom:14px">⚠ รายการที่ส่งมา PM</div>
+      <div id="issue-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div class="container">
+    <div class="eyebrow">Admin</div>
+    <div class="sec-title">จัดการข้อมูล</div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:10px">อัปโหลดรายชื่อ</div>
+      <div class="alert alert-warn">รองรับ CSV และ Excel (.xlsx) — คอลัมน์: เลขห้อง, ชื่อผู้เข้าพัก1, ชื่อผู้เข้าพัก2, Envelope No.</div>
+      <div class="upload-area" onclick="document.getElementById('file-in').click()">
+        <div style="font-size:36px;margin-bottom:8px">📄</div>
+        <div style="font-weight:500;margin-bottom:4px">คลิกเพื่อเลือกไฟล์</div>
+        <div style="font-size:13px;color:var(--text-muted)">.csv หรือ .xlsx</div>
+      </div>
+      <input type="file" id="file-in" accept=".csv,.xlsx" style="display:none" onchange="handleFile(this)">
+      <div id="upload-status"></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:6px">ลำดับเอกสาร (เรียง ก–ฮ)</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">ตรงกับกระดาษที่ปริ้นไว้</div>
+      <div class="room-scroll" id="doc-order-preview"><div class="empty-state">โหลดข้อมูลก่อน</div></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:8px">รีเซ็ตระบบ</div>
+      <div class="alert alert-danger" style="margin-bottom:10px">⚠ ลบข้อมูลการเช็คอินทั้งหมด</div>
+      <button class="btn btn-danger" onclick="resetSystem()">รีเซ็ต</button>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:8px">URL สำหรับแต่ละ Counter</div>
+      <div id="url-list" style="font-size:13px;line-height:2"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+let rooms=[], logs=[], issues=[];
+let selectedReceiver=null, signed=false, currentRoom=null;
+
+// อ่าน ?counter= จาก URL
+const urlParams=new URLSearchParams(window.location.search);
+const lockedCounter=parseInt(urlParams.get('counter'))||null; // null = ไม่ล็อค
+let currentCounter=lockedCounter||1;
+
+// render counter row
+function renderCounterRow(){
+  const row=document.getElementById('counter-row');
+  if(lockedCounter){
+    // ล็อค — แสดง badge + staff selector
+    row.innerHTML=`
+      <div>
+        <div class="eyebrow">Counter</div>
+        <div class="counter-locked-badge" style="background:var(--blue-light);border-color:var(--blue);color:var(--blue);font-size:14px;font-weight:600">Counter ${lockedCounter}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:var(--text-xmuted);font-family:var(--mono);letter-spacing:0.06em;margin-bottom:4px">STAFF</div>
+        <select class="staff-select" id="staff-sel"><option>Staff A</option><option>Staff B</option></select>
+      </div>`;
+    // topbar tag
+    document.getElementById('counter-tag').innerHTML=`<div class="counter-tag">COUNTER ${lockedCounter}</div>`;
+  } else {
+    // ไม่ล็อค — เลือกได้ปกติ
+    row.innerHTML=`
+      <div>
+        <div class="eyebrow">Counter</div>
+        <div style="display:flex;gap:6px">
+          <div class="c-pill${currentCounter===1?' active':''}" onclick="setCounter(1,this)">Counter 1</div>
+          <div class="c-pill${currentCounter===2?' active':''}" onclick="setCounter(2,this)">Counter 2</div>
+          <div class="c-pill${currentCounter===3?' active':''}" onclick="setCounter(3,this)">Counter 3</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:var(--text-xmuted);font-family:var(--mono);letter-spacing:0.06em;margin-bottom:4px">STAFF</div>
+        <select class="staff-select" id="staff-sel"><option>Staff A</option><option>Staff B</option></select>
+      </div>`;
+  }
+}
+
+// render URL list ใน Admin
+function renderUrlList(){
+  const base=window.location.origin+window.location.pathname;
+  document.getElementById('url-list').innerHTML=
+    [1,2,3].map(n=>`<div>Counter ${n}: <a href="${base}?counter=${n}" target="_blank" style="color:var(--blue);font-family:var(--mono);font-size:12px">${base}?counter=${n}</a></div>`).join('')+
+    `<div style="margin-top:4px">PM (ไม่ล็อค): <a href="${base}" target="_blank" style="color:var(--blue);font-family:var(--mono);font-size:12px">${base}</a></div>`;
+}
+
+function thaiSort(a,b){return a.guest1.localeCompare(b.guest1,'th');}
+function assignDocOrder(){[...rooms].sort(thaiSort).forEach((r,i)=>{const o=rooms.find(x=>x.id===r.id);if(o)o.docOrder=i+1;});}
+function roomStatus(r){if(r.status==='issue')return'issue';return r.done?'done':'pending';}
+function makeRoom(d,i){return{...d,id:'r'+i,done:false,receiver:'',receiverTime:'',status:'',docOrder:0};}
+
+function loadDemo(){
+  const d=[
+    {room:'101',guest1:'สมชาย ใจดี',guest2:'สมหญิง รักดี',envelope:'001'},
+    {room:'102',guest1:'วิชัย สุขใจ',guest2:'นิดา พิมพ์ใจ',envelope:'002'},
+    {room:'103',guest1:'ประสิทธิ์ ศรีสุข',guest2:'มาลี บุญมี',envelope:'003'},
+    {room:'104',guest1:'อนุชา วงศ์งาม',guest2:'สุดา ทองดี',envelope:'004'},
+    {room:'105',guest1:'ธนกร ศรีวิลัย',guest2:'พรรณี แสงสว่าง',envelope:'005'},
+    {room:'106',guest1:'อภิชาต รุ่งเรือง',guest2:'จิรา เพชรดี',envelope:'006'},
+    {room:'107',guest1:'นพดล ชัยชนะ',guest2:'ลัดดา มั่นคง',envelope:'007'},
+    {room:'108',guest1:'ธิดา สายใจ',guest2:'บุญชู เจริญสุข',envelope:'008'},
+    {room:'109',guest1:'พิมพ์ชนก อ่อนน้อม',guest2:'สุรชัย ธรรมรักษ์',envelope:'009'},
+    {room:'110',guest1:'วรรณา ศิริวัฒน์',guest2:'กิตติ วงษ์ดี',envelope:'010'},
+    {room:'111',guest1:'ณัฐพล สุวรรณ',guest2:'ชลิดา ประเสริฐ',envelope:'011'},
+    {room:'112',guest1:'รัชนี บุษบา',guest2:'ปิยะ ทับทิม',envelope:'012'},
+    {room:'113',guest1:'วิภา จันทรา',guest2:'ศักดิ์ชัย เมธา',envelope:'013'},
+    {room:'114',guest1:'อรทัย ดวงดี',guest2:'ชัยวัฒน์ สมบูรณ์',envelope:'014'},
+    {room:'115',guest1:'สิริพร ใสสะอาด',guest2:'ภานุวัฒน์ ศรีทอง',envelope:'015'},
+  ];
+  rooms=d.map((x,i)=>makeRoom(x,i));
+  assignDocOrder();
+  renderDocOrderPreview();
+}
+
+function switchPage(p,el){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  el.classList.add('active');
+  if(p==='pm')renderPM();
+  if(p==='admin'){renderDocOrderPreview();renderUrlList();}
+}
+
+function setCounter(n,el){
+  if(lockedCounter)return;
+  currentCounter=n;
+  document.querySelectorAll('.c-pill').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function searchGuest(q){
+  const res=document.getElementById('search-results');
+  if(!q.trim()){res.innerHTML='';return;}
+  const ql=q.toLowerCase();
+  const m=rooms.filter(r=>r.guest1.toLowerCase().includes(ql)||r.guest2.toLowerCase().includes(ql)||r.room.includes(ql)).slice(0,8);
+  if(!m.length){res.innerHTML='<div class="empty-state">ไม่พบชื่อในระบบ</div>';return;}
+  res.innerHTML='<div class="results-box">'+m.map(r=>{
+    const st=roomStatus(r);
+    const lbl=st==='done'?'รับแล้ว':st==='issue'?'มีปัญหา':'รอรับ';
+    const cls=st==='done'?'badge-done':st==='issue'?'badge-issue':'badge-pending';
+    return `<div class="result-item" onclick="showRoom('${r.id}')">
+      <div><div class="result-room">ห้อง ${r.room}<span class="result-order">#${r.docOrder}</span></div>
+      <div class="result-names">${r.guest1} · ${r.guest2}</div></div>
+      <span class="badge ${cls}">${lbl}</span></div>`;
+  }).join('')+'</div>';
+}
+
+function showRoom(id){
+  currentRoom=rooms.find(r=>r.id===id);if(!currentRoom)return;
+  selectedReceiver=null;signed=false;
+  document.getElementById('counter-main').style.display='none';
+  document.getElementById('guest-detail').style.display='block';
+  document.getElementById('doc-num').textContent=currentRoom.docOrder;
+  document.getElementById('doc-room').textContent='ห้อง '+currentRoom.room;
+  document.getElementById('doc-env').textContent='Env: '+currentRoom.envelope;
+  document.getElementById('d-room').textContent=currentRoom.room;
+  document.getElementById('d-env').textContent=currentRoom.envelope;
+  document.getElementById('d-guest1').textContent=currentRoom.guest1;
+  document.getElementById('d-guest2').textContent=currentRoom.guest2||'-';
+  document.getElementById('rbtn-0').textContent=currentRoom.guest1;
+  document.getElementById('rbtn-1').textContent=currentRoom.guest2||'-';
+  document.getElementById('rbtn-0').className='r-btn';
+  document.getElementById('rbtn-1').className='r-btn';
+  const sig=document.getElementById('sig-box');
+  sig.textContent='แตะเพื่อยืนยันว่าแขกเซ็นแล้ว';sig.className='sig-box';
+  document.getElementById('confirm-btn').disabled=true;
+  const a=document.getElementById('status-alert');
+  if(currentRoom.done){a.innerHTML=`<div class="alert alert-warn">⚠ ห้องนี้รับ Key Card ไปแล้ว — ${currentRoom.receiver} เวลา ${currentRoom.receiverTime}</div>`;}
+  else if(currentRoom.status==='issue'){a.innerHTML=`<div class="alert alert-danger">⚠ ห้องนี้ถูกส่งให้ PM แล้ว</div>`;}
+  else{a.innerHTML='';}
+}
+
+function selectReceiver(i){
+  if(currentRoom&&currentRoom.done)return;
+  selectedReceiver=i;
+  document.getElementById('rbtn-0').className=i===0?'r-btn selected':'r-btn';
+  document.getElementById('rbtn-1').className=i===1?'r-btn selected':'r-btn';
+  checkReady();
+}
+
+function toggleSign(){
+  if(currentRoom&&currentRoom.done)return;
+  signed=!signed;
+  const sig=document.getElementById('sig-box');
+  if(signed){sig.textContent='✓ ยืนยันแล้ว — แขกเซ็นเอกสารเรียบร้อย';sig.className='sig-box signed';}
+  else{sig.textContent='แตะเพื่อยืนยันว่าแขกเซ็นแล้ว';sig.className='sig-box';}
+  checkReady();
+}
+
+function checkReady(){document.getElementById('confirm-btn').disabled=!(signed&&selectedReceiver!==null);}
+
+function confirmCheckin(){
+  if(!currentRoom||!signed||selectedReceiver===null)return;
+  const now=new Date();
+  const time=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  const staff=document.getElementById('staff-sel').value;
+  currentRoom.done=true;
+  currentRoom.receiver=selectedReceiver===0?currentRoom.guest1:currentRoom.guest2;
+  currentRoom.receiverTime=time;
+  logs.push({roomId:currentRoom.id,room:currentRoom.room,counter:currentCounter,staff,time,receiver:currentRoom.receiver});
+  const room=currentRoom.room,rec=currentRoom.receiver;
+  backToSearch();
+  showToast(`✓ เช็คอินเรียบร้อย — ห้อง ${room} รับโดย ${rec}`);
+}
+
+function escalatePM(){
+  if(!currentRoom)return;
+  currentRoom.status='issue';
+  issues.push({room:currentRoom.room,guest1:currentRoom.guest1,guest2:currentRoom.guest2,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),counter:currentCounter});
+  const room=currentRoom.room;backToSearch();
+  showToast('ส่งต่อ PM — ห้อง '+room,'warn');
+}
+
+function backToSearch(){
+  currentRoom=null;selectedReceiver=null;signed=false;
+  document.getElementById('counter-main').style.display='block';
+  document.getElementById('guest-detail').style.display='none';
+  document.getElementById('search-input').value='';
+  document.getElementById('search-results').innerHTML='';
+}
+
+function renderPM(){
+  const total=rooms.length,done=rooms.filter(r=>r.done).length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('pm-total').textContent=total;
+  document.getElementById('pm-done').textContent=done;
+  document.getElementById('pm-pct').textContent=pct+'%';
+  document.getElementById('pm-prog-txt').textContent=done+' / '+total;
+  document.getElementById('pm-prog-bar').style.width=pct+'%';
+  [1,2,3].forEach(c=>{document.getElementById('pm-c'+c).textContent=logs.filter(l=>l.counter===c).length;});
+  filterRooms(document.getElementById('room-filter').value);
+  if(issues.length){
+    document.getElementById('issue-panel').style.display='block';
+    document.getElementById('issue-list').innerHTML=issues.map(i=>`<div class="room-row"><div><div style="font-weight:500">ห้อง ${i.room}</div><div style="font-size:12px;color:var(--text-muted)">${i.guest1} · ${i.guest2} · ${i.time} · Counter ${i.counter}</div></div><span class="badge badge-issue">ส่ง PM</span></div>`).join('');
+  }
+}
+
+function filterRooms(f){
+  let list=f==='all'?rooms:rooms.filter(r=>roomStatus(r)===f);
+  const sorted=[...list].sort(thaiSort);
+  const el=document.getElementById('room-list');
+  if(!sorted.length){el.innerHTML='<div class="empty-state">ไม่มีรายการ</div>';return;}
+  el.innerHTML=sorted.map(r=>{
+    const st=roomStatus(r);
+    const lbl=st==='done'?'รับแล้ว':st==='issue'?'มีปัญหา':'รอรับ';
+    const cls=st==='done'?'badge-done':st==='issue'?'badge-issue':'badge-pending';
+    return `<div class="room-row"><div style="display:flex;align-items:center">
+      <div class="room-order">${r.docOrder}</div>
+      <div><div style="font-weight:500">ห้อง ${r.room}</div>
+      <div style="font-size:12px;color:var(--text-muted)">${r.guest1} · ${r.guest2}${r.done?' · 🗝 '+r.receiver+' '+r.receiverTime:''}</div></div>
+    </div><span class="badge ${cls}">${lbl}</span></div>`;
+  }).join('');
+}
+
+function renderDocOrderPreview(){
+  const el=document.getElementById('doc-order-preview');
+  if(!rooms.length){el.innerHTML='<div class="empty-state">โหลดข้อมูลก่อน</div>';return;}
+  el.innerHTML=[...rooms].sort(thaiSort).map((r,i)=>`
+    <div class="room-row">
+      <div style="display:flex;align-items:center">
+        <div class="room-order" style="background:var(--amber-light);color:var(--amber)">${i+1}</div>
+        <div style="font-size:13px"><span style="font-weight:500">${r.guest1}</span> · ${r.guest2}</div>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);font-family:var(--mono)">ห้อง ${r.room}</div>
+    </div>`).join('');
+}
+
+function exportCSV(){
+  if(!rooms.length){showToast('ไม่มีข้อมูล','warn');return;}
+  const rows=[['ลำดับ','เลขห้อง','ผู้เข้าพัก1','ผู้เข้าพัก2','Envelope','ผู้รับ Key Card','เวลา','Counter','Staff','สถานะ']];
+  [...rooms].sort(thaiSort).forEach(r=>{
+    const log=logs.find(l=>l.roomId===r.id);
+    rows.push([r.docOrder,r.room,r.guest1,r.guest2,r.envelope,r.receiver||'',r.receiverTime||'',log?log.counter:'',log?log.staff:'',r.done?'รับแล้ว':r.status==='issue'?'มีปัญหา':'รอรับ']);
+  });
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='checkin_export.csv';a.click();
+  showToast('Export เรียบร้อย');
+}
+
+function handleFile(input){
+  const file=input.files[0];if(!file)return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='xlsx'){
+    const reader=new FileReader();
+    reader.onload=e=>{const wb=XLSX.read(e.target.result,{type:'array'});processRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1}));};
+    reader.readAsArrayBuffer(file);
+  } else {
+    const reader=new FileReader();
+    reader.onload=e=>processRows(e.target.result.split('\n').filter(l=>l.trim()).map(l=>l.split(',')));
+    reader.readAsText(file,'UTF-8');
+  }
+}
+
+function processRows(rows){
+  const data=rows.slice(1).map((c,i)=>c.length>=4?makeRoom({room:String(c[0]||'').trim(),guest1:String(c[1]||'').trim(),guest2:String(c[2]||'').trim(),envelope:String(c[3]||'').trim()},i):null).filter(Boolean);
+  if(data.length){rooms=data;assignDocOrder();document.getElementById('upload-status').innerHTML=`<div class="alert alert-success" style="margin-top:10px">✓ โหลดสำเร็จ ${data.length} ห้อง</div>`;renderDocOrderPreview();}
+  else document.getElementById('upload-status').innerHTML=`<div class="alert alert-danger" style="margin-top:10px">รูปแบบไฟล์ไม่ถูกต้อง</div>`;
+}
+
+function resetSystem(){
+  if(!confirm('ยืนยันรีเซ็ตทั้งหมด?'))return;
+  rooms=[];logs=[];issues=[];renderDocOrderPreview();showToast('รีเซ็ตเรียบร้อย','warn');
+}
+
+let toastTimer;
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=type==='warn'?'#FEF3DC':'#E8F5EE';
+  t.style.color=type==='warn'?'#5A3A00':'#0D3D24';
+  t.style.border=type==='warn'?'1px solid #F5D48A':'1px solid #A8DEC0';
+  t.style.opacity='1';clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.style.opacity='0';},3000);
+}
+
+renderCounterRow();
+loadDemo();
+</script>
+</body>
+</html>
