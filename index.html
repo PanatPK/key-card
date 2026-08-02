@@ -49,13 +49,7 @@ const CONFIG = {
   },
 
   /* Firebase — ใส่ค่าจากคอนโซลเพื่อใช้งานจริง / เว้นว่าง = โหมดทดลอง */
-  firebase: {
-    apiKey:      "AIzaSyA3XWmB71uM2UqD8iFyLjLdqsk2uP6mb3o",
-    authDomain:  "ptt-vote.firebaseapp.com",
-    databaseURL: "https://ptt-vote-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId:   "ptt-vote",
-    appId:       "1:169658318025:web:067d4ec892c1bbeab7a118"
-  },
+  firebase: { apiKey:"", authDomain:"", databaseURL:"", projectId:"", appId:"" },
   roomKey : "ptt-fa-2026"
 };
 </script>
@@ -226,7 +220,7 @@ body::before{
 .row:last-child{border-bottom:0}
 .rank{font-family:Kanit,sans-serif;font-weight:900;font-size:15px;text-align:center;
   border:2px solid var(--ink);border-radius:8px;padding:5px 0}
-.row.lead .rank{background:var(--lime)}
+.row.winner .rank{background:var(--lime)}
 .rname{font-family:Kanit,sans-serif;font-weight:700;font-size:14.5px}
 .bar{height:8px;border-radius:99px;background:rgba(10,10,20,.1);margin-top:7px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--pink);transition:width .5s cubic-bezier(.2,.8,.2,1)}
@@ -246,6 +240,29 @@ input:focus{outline:3px solid var(--lime);outline-offset:1px}
 #qrbox{background:#fff;padding:12px;border:3px solid var(--ink);border-radius:14px;display:inline-block;margin-top:8px}
 .link{word-break:break-all;font-size:12px;color:rgba(255,248,238,.7);border:2px dashed rgba(255,248,238,.3);
   border-radius:10px;padding:10px;margin-top:10px}
+.showhead{text-align:center;margin-bottom:16px}
+.showhead b{display:block;font-family:Kanit,sans-serif;font-weight:900;font-size:30px;line-height:1.1}
+.showhead span{font-family:Kanit,sans-serif;font-weight:700;font-size:15px;color:var(--lime)}
+.showrow{
+  display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;
+  background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:16px;
+  padding:14px 16px;margin-bottom:11px;box-shadow:var(--shadow-sm)}
+.showrow .pos{font-family:Kanit,sans-serif;font-weight:900;font-size:26px;text-align:center;
+  border:3px solid var(--ink);border-radius:11px;padding:3px 0;background:var(--paper)}
+.showrow .who{font-family:Kanit,sans-serif;font-weight:900;font-size:22px}
+.showrow .sc{text-align:right;font-family:Kanit,sans-serif;font-weight:900;font-size:24px;font-variant-numeric:tabular-nums}
+.showrow .sc small{display:block;font-size:12px;font-weight:400;color:#5A5470}
+.showrow.champ{background:var(--lime);padding:22px 18px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.showrow.champ .pos{background:var(--pink);color:var(--paper);font-size:32px}
+.showrow.champ .who{font-size:30px}
+.showrow.champ .sc{font-size:30px}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.veil{
+  background:var(--pink);color:var(--paper);border:3px solid var(--ink);border-radius:18px;
+  padding:26px 18px;text-align:center;margin-bottom:11px;box-shadow:var(--shadow)}
+.veil b{display:block;font-family:Kanit,sans-serif;font-weight:900;font-size:26px;margin-bottom:14px}
+.settle{font-family:Kanit,sans-serif;font-weight:900;font-size:22px;text-align:center;
+  color:var(--lime);padding:26px 0}
 .staff{
   display:block;margin:30px auto 0;background:none;border:0;cursor:pointer;
   font-family:Kanit,sans-serif;font-weight:500;font-size:12px;letter-spacing:.14em;
@@ -550,6 +567,7 @@ function renderAdmin(){
   catKeys.forEach(c => { votes[c] = {}; rounds[c] = {}; });
   let cat = sessionStorage.getItem(LS("tab")) || catKeys[0];
   let tick = null, throttle = null, queued = false;
+  let mode = "panel", revealed = {};   // โหมดประกาศผล + เผยผู้ชนะแล้วหรือยัง
 
   /* คะแนนวิ่งเข้าหลายร้อยครั้งต่อวินาที วาดจริงไม่เกินวินาทีละครั้ง ไม่งั้นเครื่องทีมงานค้าง */
   function schedulePaint(){
@@ -561,8 +579,72 @@ function renderAdmin(){
     }, 1000);
   }
 
+  const SETTLE = 6;   // วินาทีที่รอให้คะแนนจากทุกเครื่องส่งครบก่อนเผยผล
+
+  /* ── หน้าประกาศผล สำหรับขึ้นจอใหญ่ ── */
+  function paintShow(){
+    clearInterval(tick);
+    const round = rounds[cat] || {};
+    const ph = phase(round);
+    const rows = tally(cat, votes[cat]);
+    const taps = rows.reduce((a,b) => a + b.points, 0);
+    const settleLeft = round.startAt
+      ? Math.ceil((round.startAt + (round.duration||CONFIG.duration)*1000 + SETTLE*1000 - now())/1000)
+      : 0;
+    const key = cat + ":" + (round.startAt || 0);
+
+    let body;
+    if (ph === "running"){
+      body = `<div class="settle">ยังโหวตไม่จบ เหลือ ${left(round)} วินาที</div>`;
+    } else if (ph === "idle" || taps === 0){
+      body = `<div class="settle">ยังไม่มีคะแนนในประเภทนี้</div>`;
+    } else if (settleLeft > 0){
+      body = `<div class="settle">กำลังรวบรวมคะแนน · ${settleLeft}</div>`;
+    } else {
+      const champ = rows[0];
+      const rest = rows.slice(1);
+      body =
+        (revealed[key]
+          ? `<div class="showrow champ">
+               <span class="pos">1</span>
+               <span class="who">หมายเลข ${esc(champ.no)}</span>
+               <span class="sc">${champ.points}<small>${champ.voters} คน</small></span>
+             </div>`
+          : `<div class="veil"><b>อันดับ 1 ยังไม่เปิด</b>
+               <button class="btn lime" id="reveal">เผยผู้ชนะ</button></div>`) +
+        rest.map((r,i) => `
+          <div class="showrow">
+            <span class="pos">${i+2}</span>
+            <span class="who">หมายเลข ${esc(r.no)}${r.tie ? ' <span class="tiebreak">คะแนนเท่า</span>' : ""}</span>
+            <span class="sc">${r.points}<small>${r.voters} คน</small></span>
+          </div>`).join("");
+    }
+
+    app.innerHTML = `
+      <button class="back" id="toPanel">‹ กลับแผงควบคุม</button>
+      <div class="showhead">
+        <span>ผลโหวตประกวดการแต่งกาย</span>
+        <b>${esc(CONFIG.cats[cat].label)}</b>
+      </div>
+      ${body}
+      <div class="seg" style="margin-top:22px">
+        ${catKeys.map(c => `<button data-tab="${c}" aria-selected="${c===cat}">${esc(CONFIG.cats[c].label)}</button>`).join("")}
+      </div>
+      <div style="height:30px"></div>`;
+
+    $("#toPanel").onclick = () => { mode = "panel"; paint(); };
+    const rv = $("#reveal");
+    if (rv) rv.onclick = () => { revealed[key] = true; paintShow(); };
+    app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+      cat = b.dataset.tab; sessionStorage.setItem(LS("tab"), cat); paintShow();
+    });
+
+    if (ph === "running" || settleLeft > 0) tick = setInterval(paintShow, 1000);
+  }
+
   function paint(){
     clearInterval(tick);
+    if (mode === "show") return paintShow();
     const round = rounds[cat] || {};
     const ph = phase(round);
     const rows = tally(cat, votes[cat]);
@@ -595,6 +677,10 @@ function renderAdmin(){
           : "เริ่มโหวต"+esc(CONFIG.cats[cat].label)+" "+durText(dur)}
       </button>
 
+      <div class="tools" style="margin-top:12px">
+        <button class="btn plain" id="show">โหมดประกาศผล</button>
+      </div>
+
       <div class="sec"><h4>ตั้งเวลา (วินาที)</h4><p>ของ${esc(CONFIG.cats[cat].label)} เปลี่ยนได้ก่อนกดเริ่ม</p></div>
       <input type="number" id="dur" min="10" max="600" value="${dur}">
 
@@ -606,7 +692,7 @@ function renderAdmin(){
 
       <div class="board">
         ${rows.map((r,i) => `
-          <div class="row ${i===0 && taps>0 ? "lead" : ""}">
+          <div class="row ${i===0 && taps>0 ? "winner" : ""}">
             <span class="rank">${i+1}</span>
             <span>
               <span class="rname">หมายเลข ${esc(r.no)}${r.tie && taps>0 ? '<span class="tiebreak">คะแนนเท่า</span>' : ""}</span>
@@ -641,6 +727,8 @@ function renderAdmin(){
         Store.clearVotes(cat).then(() => Store.setRound(cat, { startAt: now(), duration: secs }));
       }
     };
+
+    $("#show").onclick = () => { mode = "show"; paintShow(); };
 
     $("#reset").onclick = () => {
       if (confirm("ล้างคะแนน " + CONFIG.cats[cat].label + " และกลับไปสถานะรอเริ่ม?"))
