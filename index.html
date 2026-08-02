@@ -26,7 +26,7 @@ const CONFIG = {
   cats: {
     solo: {
       label : "ประเภทเดี่ยว",
-      blurb : "มาเดี่ยวแต่เฟี้ยวสุด",
+      blurb : "แต่งเดี่ยวเฟี้ยวที่สุดงาน",
       list  : [
         { id:"s1", no:"1", name:"หมายเลข 1" },
         { id:"s2", no:"2", name:"หมายเลข 2" },
@@ -49,11 +49,7 @@ const CONFIG = {
   },
 
   /* Firebase — ใส่ค่าจากคอนโซลเพื่อใช้งานจริง / เว้นว่าง = โหมดทดลอง */
-  firebase: { apiKey: "AIzaSyA3XWmB71uM2UqD8iFyLjLdqsk2uP6mb3o",
-  authDomain: "ptt-vote.firebaseapp.com",
-  databaseURL: "https://ptt-vote-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "ptt-vote",
-  appId: "1:169658318025:web:067d4ec892c1bbeab7a118" },
+  firebase: { apiKey:"", authDomain:"", databaseURL:"", projectId:"", appId:"" },
   roomKey : "ptt-fa-2026"
 };
 </script>
@@ -431,7 +427,9 @@ function renderHome(){
       ticker = setInterval(paint, live ? 250 : 1000);
   }
 
-  catKeys.forEach(cat => Store.onRound(cat, r => { rounds[cat] = r; syncMine(cat, r); paint(); }));
+  catKeys.forEach(cat => Store.onRound(cat, r => {
+    rounds[cat] = r; syncMine(cat, r); paint();
+  }));
   paint();
 }
 
@@ -658,6 +656,7 @@ function renderAdmin(){
     const dur = round.duration || CONFIG.duration;
 
     app.innerHTML = `
+      <button class="back" id="toHome">‹ หน้าแรกของแขก</button>
       <div class="adm-top">
         <h3>แผงควบคุมโหวต</h3>
         <span class="chip ${ph==="running"?"live":ph==="ended"?"done":""}">
@@ -732,6 +731,7 @@ function renderAdmin(){
       }
     };
 
+    $("#toHome").onclick = goHome;
     $("#show").onclick = () => { mode = "show"; paintShow(); };
 
     $("#reset").onclick = () => {
@@ -788,6 +788,22 @@ function renderAdmin(){
   paint();
 }
 
+/* ══════════ เปิดรอบเมื่อไหร่ พาแขกเข้าหน้าโหวตให้เลย ══════════
+   ทำงานทุกหน้า ไม่ว่าจะค้างอยู่หน้าแรกหรือหน้าสรุปของรอบก่อน
+   เด้งครั้งเดียวต่อรอบ และไม่เด้งเครื่องที่ล็อกอินหลังบ้านไว้        */
+function watchForOpenRound(){
+  catKeys.forEach(cat => Store.onRound(cat, r => {
+    if (phase(r) !== "running") return;
+    if (sessionStorage.getItem(LS("auth")) === "1") return;
+    const here = location.hash.replace("#","").split("?")[0];
+    if (here === "admin" || here === cat) return;
+    const key = "jump_" + cat + "_" + r.startAt;
+    if (sessionStorage.getItem(LS(key))) return;
+    sessionStorage.setItem(LS(key), "1");
+    location.hash = cat;
+  }));
+}
+
 /* ══════════ เส้นทาง ══════════ */
 function route(){
   app.innerHTML = "";
@@ -799,6 +815,7 @@ function route(){
 }
 window.addEventListener("hashchange", route);
 route();
+watchForOpenRound();
 </script>
 </body>
 </html>
