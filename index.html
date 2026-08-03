@@ -610,7 +610,7 @@ function renderAdmin(){
       const champ = rows[0];
       const rest = rows.slice(1);
       body =
-        (revealed[key]
+        (true
           ? `<div class="showrow champ">
                <span class="pos">1</span>
                <span class="who">หมายเลข ${esc(champ.no)}</span>
