@@ -19,7 +19,7 @@ const CONFIG = {
 
   eventName : "ไทยซิ่งพาร์ธี่ เอฟ แอนด์ เอ 2026",
   duration  : 60,          // วินาที รวมทั้งสองประเภท
-  adminPin  : "2026",
+  adminPin  : "4719",
   maxPerAct : 0,           // จำกัดจำนวนครั้งต่อหมายเลข (0 = ไม่จำกัด)
   syncEvery : 5,           // ส่งคะแนนขึ้นเซิร์ฟเวอร์ทุกกี่วินาที (ยิ่งถี่ยิ่งกินโควตา)
 
@@ -28,32 +28,21 @@ const CONFIG = {
       label : "ประเภทเดี่ยว",
       blurb : "มาเดี่ยวแต่เฟี้ยวสุด",
       list  : [
-        { id:"s1", no:"1", name:"หมายเลข 1" },
-        { id:"s2", no:"2", name:"หมายเลข 2" },
-        { id:"s3", no:"3", name:"หมายเลข 3" },
-        { id:"s4", no:"4", name:"หมายเลข 4" },
-        { id:"s5", no:"5", name:"หมายเลข 5" }
-      ]
-    },
-    team: {
-      label : "ประเภททีม",
-      blurb : "มายกแก๊งแต่งยกก๊วน",
-      list  : [
-        { id:"t1", no:"1", name:"หมายเลข 1" },
-        { id:"t2", no:"2", name:"หมายเลข 2" },
-        { id:"t3", no:"3", name:"หมายเลข 3" },
-        { id:"t4", no:"4", name:"หมายเลข 4" },
-        { id:"t5", no:"5", name:"หมายเลข 5" }
+        { id:"s1", no:"1", name:"คุณอัญธิกา ทัพเมือง", team:"ธง.ปธง." },
+        { id:"s2", no:"2", name:"คุณนรินชัย ใบดอกเข็ม", team:"งน.บญญ." },
+        { id:"s3", no:"3", name:"คุณวิษณุ มณียศ", team:"ชท.บบญ." }
       ]
     }
   },
 
   /* Firebase — ใส่ค่าจากคอนโซลเพื่อใช้งานจริง / เว้นว่าง = โหมดทดลอง */
-  firebase: { apiKey: "AIzaSyA3XWmB71uM2UqD8iFyLjLdqsk2uP6mb3o",
-  authDomain: "ptt-vote.firebaseapp.com",
-  databaseURL: "https://ptt-vote-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "ptt-vote",
-  appId: "1:169658318025:web:067d4ec892c1bbeab7a118" },
+  firebase: {
+    apiKey:      "AIzaSyA3XWmB71uM2UqD8iFyLjLdqsk2uP6mb3o",
+    authDomain:  "ptt-vote.firebaseapp.com",
+    databaseURL: "https://ptt-vote-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId:   "ptt-vote",
+    appId:       "1:169658318025:web:067d4ec892c1bbeab7a118"
+  },
   roomKey : "ptt-fa-2026"
 };
 </script>
@@ -163,7 +152,7 @@ body::before{
 }
 .plate span{transform:skewX(7deg)}
 .meta{flex:1;min-width:0}
-.meta b{display:block;font-family:Kanit,sans-serif;font-weight:700;font-size:18px;line-height:1.25}
+.meta b{display:block;font-family:Kanit,sans-serif;font-weight:700;font-size:17px;line-height:1.25}
 .meta small{display:block;color:#5A5470;font-size:12.5px;margin-top:2px}
 .hits{flex:none;min-width:50px;text-align:center;font-family:Kanit,sans-serif;font-weight:900;
   font-size:22px;color:#B7B0C6;font-variant-numeric:tabular-nums;transition:color .2s}
@@ -385,7 +374,7 @@ function renderHome(){
     <img class="logo" src="${LOGO}" alt="${esc(CONFIG.eventName)}">
     <span class="kicker">โหวตประกวดการแต่งกาย</span>
     <div class="tagline">โหวตได้<em>ไม่ยั้ง</em><br>ภายใน ${durText(CONFIG.duration)}</div>
-    <p class="lead">โหวตทีละประเภท ประเภทละ ${durText(CONFIG.duration)} ทีมงานจะเปิดให้ทีละรอบตามคิวบนเวที</p>
+    <p class="lead">ทีมงานจะเปิดให้โหวตพร้อมกันทั้งห้อง ${durText(CONFIG.duration)} กดให้ใครกี่ครั้งก็ได้</p>
     <div class="pick" id="pick"></div>
     <button class="staff" id="staff">สำหรับทีมงาน</button>`;
 
